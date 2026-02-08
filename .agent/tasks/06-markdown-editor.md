@@ -1,6 +1,6 @@
 # Task 06: Markdown Editor Component
 
-## Status: ⏳ PENDING
+## Status: ✅ COMPLETED
 
 ## Requirements
 
@@ -22,11 +22,22 @@
 
 ## Completed
 
+- ✅ Installed `react-markdown`, `remark-gfm`, `rehype-raw`, and `@tailwindcss/typography`.
+- ✅ Created `MarkdownRenderer` with custom styling for images and links.
+- ✅ Created `MarkdownEditor` with toolbar and preview toggle.
+- ✅ Integrated image upload via `/api/upload` with drag & drop and copy-paste support.
+- ✅ Added loading states and automatic markdown insertion after upload.
+
 ## Files Created
 
 ### Code
 
+- [components/shared/markdown-renderer.tsx](components/shared/markdown-renderer.tsx) — Read-only markdown display component.
+- [components/shared/markdown-editor.tsx](components/shared/markdown-editor.tsx) — Main editor component with upload integration.
+
 ### Documentation
+
+- [/.agent/ui/markdown.md](.agent/ui/markdown.md)
 
 ## Next Steps
 
