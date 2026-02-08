@@ -60,3 +60,16 @@ export const updateCommentSchema = z.object({
   id: z.string().min(1),
   content: z.string().min(1, "Comment content is required"),
 });
+
+/**
+ * Attachment validation schemas
+ */
+export const createAttachmentSchema = z.object({
+  parentType: z.enum(["topic", "thread", "comment"]),
+  parentId: z.string().min(1),
+  filename: z.string().min(1),
+  path: z.string().min(1),
+  mimeType: z.string().min(1),
+  size: z.number().positive(),
+  uploadedBy: z.string().min(1),
+});
