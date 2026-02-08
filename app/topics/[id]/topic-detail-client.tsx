@@ -39,6 +39,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ThreadDialog } from "@/components/shared/thread-dialog";
+import { Comments } from "@/components/shared/comments";
 
 import {
   Select,
@@ -474,6 +475,10 @@ export function TopicDetailClient({
                 ))}
               </div>
             )}
+          </section>
+
+          <section className="pt-8 border-t">
+            <Comments parentType="topic" parentId={topic.id} />
           </section>
         </div>
 

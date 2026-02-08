@@ -1,6 +1,6 @@
 # Task 09: Comments System UI
 
-## Status: ⏳ PENDING
+## Status: ✅ COMPLETED
 
 ## Requirements
 
@@ -27,11 +27,23 @@
 
 ## Completed
 
+- ✅ Created reusable `Comments` component in [components/shared/comments.tsx](components/shared/comments.tsx)
+- ✅ Implemented visual distinction for System comments (italic, muted style)
+- ✅ Integrated `MarkdownEditor` with image upload for new comments and editing
+- ✅ Added Edit and Delete functionality for user-authored comments
+- ✅ Added soft-delete with confirmation dialog
+- ✅ Integrated `Comments` component into Topic detail page ([app/topics/[id]/topic-detail-client.tsx](app/topics/[id]/topic-detail-client.tsx))
+- ✅ Integrated `Comments` component into Thread detail page ([app/topics/[id]/threads/[threadId]/thread-detail-client.tsx](app/topics/[id]/threads/[threadId]/thread-detail-client.tsx))
+
 ## Files Created
 
 ### Code
 
+- [/home/arman/arman/code/other/qa-dashboard/components/shared/comments.tsx](components/shared/comments.tsx) — Main comments list and input component
+
 ### Documentation
+
+- (No new documentation files created as the logic is self-contained in the component and actions)
 
 ## Next Steps
 

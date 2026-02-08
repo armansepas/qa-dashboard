@@ -39,6 +39,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import { Comments } from "@/components/shared/comments";
 
 interface ThreadDetailClientProps {
   topic: Topic;
@@ -371,12 +372,9 @@ export function ThreadDetailClient({
             </div>
           </section>
 
-          {/* Comments placeholder */}
-          <section className="space-y-4">
-            <h2 className="text-xl font-semibold border-b pb-2">Comments</h2>
-            <div className="bg-muted/30 border border-dashed rounded-lg p-12 text-center text-muted-foreground">
-              Comments system will be implemented in Task 09.
-            </div>
+          {/* Comments */}
+          <section className="pt-8 border-t">
+            <Comments parentType="thread" parentId={thread.id} />
           </section>
         </div>
 
