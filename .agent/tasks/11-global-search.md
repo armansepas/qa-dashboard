@@ -1,6 +1,6 @@
 # Task 11: Global Search
 
-## Status: ⏳ PENDING
+## Status: ✅ COMPLETED
 
 ## Requirements
 
@@ -25,11 +25,23 @@
 
 ## Completed
 
+- ✅ Implemented global search server action using SQLite LIKE.
+- ✅ Created `GlobalSearch` component with Cmd/Ctrl + K shortcut.
+- ✅ Integrated search bar into the main layout header.
+- ✅ Created search results page with grouping, context, and highlighting.
+- ✅ Added "Empty state" handling when no results are found.
+
 ## Files Created
 
 ### Code
 
+- [lib/actions/search.ts](lib/actions/search.ts) — Search server action.
+- [components/shared/global-search.tsx](components/shared/global-search.tsx) — Search bar component.
+- [app/search/page.tsx](app/search/page.tsx) — Search results page.
+
 ### Documentation
+
+- [.agent/features/global-search.md](.agent/features/global-search.md)
 
 ## Next Steps
 
