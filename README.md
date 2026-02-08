@@ -57,4 +57,4 @@ This project is built for easy deployment via Docker with persistent volumes for
 
 ---
 
-*Built with focus on speed and simplicity.*
+_Built with focus on speed and simplicity._
