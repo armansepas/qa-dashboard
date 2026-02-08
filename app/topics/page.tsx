@@ -14,13 +14,21 @@ import {
 } from "@/components/ui/card";
 import { TopicsListClient } from "./topics-list-client";
 import { Topic } from "@/db/schema";
+import { RestoreButton } from "@/components/shared/restore-button";
+import { cn } from "@/lib/utils";
 
 interface TopicWithCount extends Topic {
   threadCount: number;
 }
 
-export default async function TopicsPage() {
-  const { data: topics = [] } = await getTopics();
+interface TopicsPageProps {
+  searchParams: Promise<{ deleted?: string }>;
+}
+
+export default async function TopicsPage({ searchParams }: TopicsPageProps) {
+  const { deleted } = await searchParams;
+  const showDeleted = deleted === "true";
+  const { data: topics = [] } = await getTopics(showDeleted);
 
   return (
     <ContentContainer>
@@ -30,7 +38,7 @@ export default async function TopicsPage() {
             title="Topics"
             description="Browse and manage high-level categories for issues and discussions."
           />
-          <TopicsListClient />
+          <TopicsListClient showDeleted={showDeleted} />
         </div>
 
         {topics.length === 0 ? (
@@ -45,10 +53,26 @@ export default async function TopicsPage() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {topics.map((topic: TopicWithCount) => (
               <Link key={topic.id} href={`/topics/${topic.id}`}>
-                <Card className="h-full hover:border-primary transition-colors cursor-pointer group">
+                <Card
+                  className={cn(
+                    "h-full hover:border-primary transition-colors cursor-pointer group flex flex-col",
+                    topic.isDeleted &&
+                      "opacity-60 grayscale-[0.5] border-dashed",
+                  )}
+                >
                   <CardHeader>
-                    <CardTitle className="group-hover:text-primary transition-colors line-clamp-1">
+                    <CardTitle
+                      className={cn(
+                        "group-hover:text-primary transition-colors line-clamp-1 flex items-center justify-between gap-2",
+                        topic.isDeleted && "line-through text-muted-foreground",
+                      )}
+                    >
                       {topic.title}
+                      {topic.isDeleted && (
+                        <div onClick={(e) => e.preventDefault()}>
+                          <RestoreButton id={topic.id} type="topic" />
+                        </div>
+                      )}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>

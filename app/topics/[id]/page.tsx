@@ -7,13 +7,20 @@ import { TopicDetailClient } from "./topic-detail-client";
 
 interface TopicPageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ deleted?: string }>;
 }
 
-export default async function TopicPage({ params }: TopicPageProps) {
+export default async function TopicPage({
+  params,
+  searchParams,
+}: TopicPageProps) {
   const { id } = await params;
+  const { deleted } = await searchParams;
+  const showDeleted = deleted === "true";
+
   const [{ data: topic }, { data: threads = [] }] = await Promise.all([
     getTopicById(id),
-    getThreadsByTopic(id),
+    getThreadsByTopic(id, showDeleted),
   ]);
 
   if (!topic) {

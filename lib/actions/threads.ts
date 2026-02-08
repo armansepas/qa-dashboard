@@ -58,12 +58,19 @@ export async function createThread(input: any) {
 /**
  * Get threads by topic ID
  */
-export async function getThreadsByTopic(topicId: string) {
+export async function getThreadsByTopic(
+  topicId: string,
+  includeDeleted = false,
+) {
   try {
     const list = await db
       .select()
       .from(threads)
-      .where(and(eq(threads.topicId, topicId), eq(threads.isDeleted, false)))
+      .where(
+        includeDeleted
+          ? eq(threads.topicId, topicId)
+          : and(eq(threads.topicId, topicId), eq(threads.isDeleted, false)),
+      )
       .orderBy(desc(threads.createdAt));
 
     return { data: list };
@@ -195,5 +202,31 @@ export async function deleteThread(id: string) {
   } catch (error) {
     console.error(`Failed to delete thread ${id}:`, error);
     return { error: "Failed to delete thread" };
+  }
+}
+
+/**
+ * Restore a soft-deleted thread
+ */
+export async function restoreThread(id: string) {
+  try {
+    const [restoredThread] = await db
+      .update(threads)
+      .set({
+        isDeleted: false,
+        updatedAt: new Date(),
+      })
+      .where(eq(threads.id, id))
+      .returning();
+
+    if (restoredThread) {
+      revalidatePath(`/topics/${restoredThread.topicId}`);
+      revalidatePath(`/topics/${restoredThread.topicId}/threads/${id}`);
+    }
+    revalidatePath("/");
+    return { data: restoredThread };
+  } catch (error) {
+    console.error(`Failed to restore thread ${id}:`, error);
+    return { error: "Failed to restore thread" };
   }
 }

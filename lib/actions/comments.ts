@@ -79,18 +79,22 @@ export async function createComment(input: any) {
 export async function getComments(
   parentType: "topic" | "thread",
   parentId: string,
+  includeDeleted = false,
 ) {
   try {
+    const filters = [
+      eq(comments.parentType, parentType),
+      eq(comments.parentId, parentId),
+    ];
+
+    if (!includeDeleted) {
+      filters.push(eq(comments.isDeleted, false));
+    }
+
     const list = await db
       .select()
       .from(comments)
-      .where(
-        and(
-          eq(comments.parentType, parentType),
-          eq(comments.parentId, parentId),
-          eq(comments.isDeleted, false),
-        ),
-      )
+      .where(and(...filters))
       .orderBy(asc(comments.createdAt));
 
     return { data: list };
@@ -167,5 +171,34 @@ export async function deleteComment(id: string) {
   } catch (error) {
     console.error(`Failed to delete comment ${id}:`, error);
     return { error: "Failed to delete comment" };
+  }
+}
+
+/**
+ * Restore a soft-deleted comment
+ */
+export async function restoreComment(id: string) {
+  try {
+    const [restoredComment] = await db
+      .update(comments)
+      .set({
+        isDeleted: false,
+        updatedAt: new Date(),
+      })
+      .where(eq(comments.id, id))
+      .returning();
+
+    if (restoredComment) {
+      if (restoredComment.parentType === "topic") {
+        revalidatePath(`/topics/${restoredComment.parentId}`);
+      } else {
+        revalidatePath(`/threads/${restoredComment.parentId}`);
+      }
+    }
+
+    return { data: restoredComment };
+  } catch (error) {
+    console.error(`Failed to restore comment ${id}:`, error);
+    return { error: "Failed to restore comment" };
   }
 }

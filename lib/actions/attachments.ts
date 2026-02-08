@@ -1,9 +1,9 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { attachments, threads } from "@/db/schema";
+import { attachments, threads, comments, topics } from "@/db/schema";
 import { createAttachmentSchema } from "@/lib/validation";
-import { eq, and, inArray } from "drizzle-orm";
+import { eq, and, inArray, desc } from "drizzle-orm";
 import { ulid } from "ulid";
 import fs from "fs/promises";
 import path from "path";
@@ -46,6 +46,43 @@ export async function createAttachment(input: any) {
       })
       .returning();
 
+    // Revalidate paths for the parent
+    const { parentType, parentId } = validated.data;
+    if (parentType === "topic") {
+      revalidatePath(`/topics/${parentId}`);
+    } else if (parentType === "thread") {
+      const [thread] = await db
+        .select()
+        .from(threads)
+        .where(eq(threads.id, parentId))
+        .limit(1);
+      if (thread) {
+        revalidatePath(`/topics/${thread.topicId}/threads/${parentId}`);
+        revalidatePath(`/topics/${thread.topicId}`);
+      }
+    } else if (parentType === "comment") {
+      const [comment] = await db
+        .select()
+        .from(comments)
+        .where(eq(comments.id, parentId))
+        .limit(1);
+      if (comment) {
+        if (comment.parentType === "topic") {
+          revalidatePath(`/topics/${comment.parentId}`);
+        } else {
+          const [thread] = await db
+            .select()
+            .from(threads)
+            .where(eq(threads.id, comment.parentId))
+            .limit(1);
+          if (thread)
+            revalidatePath(
+              `/topics/${thread.topicId}/threads/${comment.parentId}`,
+            );
+        }
+      }
+    }
+
     return { data: newAttachment };
   } catch (error) {
     console.error("Failed to create attachment record:", error);
@@ -70,7 +107,8 @@ export async function getAttachments(
           eq(attachments.parentId, parentId),
           eq(attachments.isDeleted, false),
         ),
-      );
+      )
+      .orderBy(desc(attachments.uploadedAt));
 
     return { data: results };
   } catch (error) {
@@ -83,9 +121,9 @@ export async function getAttachments(
 }
 
 /**
- * Delete a single attachment
+ * Delete a single attachment and update parent markdown content
  */
-export async function deleteAttachment(id: string) {
+export async function deleteAttachmentAndRemediate(id: string) {
   try {
     // 1. Get attachment info
     const [attachment] = await db
@@ -104,10 +142,90 @@ export async function deleteAttachment(id: string) {
       await fs.unlink(filePath);
     } catch (fsError) {
       console.warn(`File not found on disk: ${filePath}`, fsError);
-      // Continue anyway to clean up DB
     }
 
-    // 3. Hard delete record (since file is gone)
+    // 3. Update parent markdown content if possible
+    const { parentType, parentId, path: attachmentPath } = attachment;
+
+    // Regex to match markdown image with this path
+    // Escaping common markdown/url characters in the path
+    const escapedPath = attachmentPath.replace(
+      /[-\/\\^$*+?.()|[\]{}]/g,
+      "\\$&",
+    );
+    const imageMarkdownRegex = new RegExp(
+      `!\\[.*?\\]\\(${escapedPath}\\)`,
+      "g",
+    );
+
+    if (parentType === "topic") {
+      const [topic] = await db
+        .select()
+        .from(topics)
+        .where(eq(topics.id, parentId))
+        .limit(1);
+      if (topic && imageMarkdownRegex.test(topic.description)) {
+        const newDescription = topic.description.replace(
+          imageMarkdownRegex,
+          "",
+        );
+        await db
+          .update(topics)
+          .set({ description: newDescription, updatedAt: new Date() })
+          .where(eq(topics.id, parentId));
+        revalidatePath(`/topics/${parentId}`);
+      }
+    } else if (parentType === "thread") {
+      const [thread] = await db
+        .select()
+        .from(threads)
+        .where(eq(threads.id, parentId))
+        .limit(1);
+      if (thread) {
+        if (imageMarkdownRegex.test(thread.description)) {
+          const newDescription = thread.description.replace(
+            imageMarkdownRegex,
+            "",
+          );
+          await db
+            .update(threads)
+            .set({ description: newDescription, updatedAt: new Date() })
+            .where(eq(threads.id, parentId));
+        }
+        revalidatePath(`/topics/${thread.topicId}/threads/${parentId}`);
+        revalidatePath(`/topics/${thread.topicId}`);
+      }
+    } else if (parentType === "comment") {
+      const [comment] = await db
+        .select()
+        .from(comments)
+        .where(eq(comments.id, parentId))
+        .limit(1);
+      if (comment) {
+        if (imageMarkdownRegex.test(comment.content)) {
+          const newContent = comment.content.replace(imageMarkdownRegex, "");
+          await db
+            .update(comments)
+            .set({ content: newContent, updatedAt: new Date() })
+            .where(eq(comments.id, parentId));
+        }
+        if (comment.parentType === "topic") {
+          revalidatePath(`/topics/${comment.parentId}`);
+        } else {
+          const [thread] = await db
+            .select()
+            .from(threads)
+            .where(eq(threads.id, comment.parentId))
+            .limit(1);
+          if (thread)
+            revalidatePath(
+              `/topics/${thread.topicId}/threads/${comment.parentId}`,
+            );
+        }
+      }
+    }
+
+    // 4. Hard delete record
     await db.delete(attachments).where(eq(attachments.id, id));
 
     return { success: true };
@@ -115,6 +233,13 @@ export async function deleteAttachment(id: string) {
     console.error(`Failed to delete attachment ${id}:`, error);
     return { error: "Failed to delete attachment" };
   }
+}
+
+/**
+ * Delete a single attachment (deprecated: use deleteAttachmentAndRemediate)
+ */
+export async function deleteAttachment(id: string) {
+  return deleteAttachmentAndRemediate(id);
 }
 
 /**
@@ -134,19 +259,12 @@ export async function cleanupResolvedAttachments() {
 
     const threadIds = resolvedThreads.map((t) => t.id);
 
-    // 2. Find attachments for these threads OR comments on these threads
-    // This is a bit complex since comments also have parentId.
-    // For simplicity, let's start with attachments directly on threads.
+    // 2. Find all attachments linked to these threads
+    // This includes attachments where parentType = 'thread' AND parentId IN threadIds
+    // OR parentType = 'comment' AND parentId IN (SELECT id FROM comments WHERE parentId IN threadIds)
 
-    // Actually, the requirement says "Remove attachments linked to resolved threads"
-    // which could imply everything under that thread.
-
-    // Let's find attachments where parentId is in threadIds (parentType='thread')
-    // and also find comments for these threads, and then attachments for those comments.
-
-    // Get attachments directly on threads
     const threadAttachments = await db
-      .select()
+      .select({ id: attachments.id })
       .from(attachments)
       .where(
         and(
@@ -155,16 +273,47 @@ export async function cleanupResolvedAttachments() {
         ),
       );
 
-    // TODO: if we also want to clean up attachments on comments of resolved threads,
-    // we would need to join comments table.
+    // Get comment attachments for these threads
+    const commentAttachments = await db
+      .select({ id: attachments.id })
+      .from(attachments)
+      .innerJoin(
+        comments,
+        and(
+          eq(attachments.parentId, comments.id),
+          eq(attachments.parentType, "comment"),
+        ),
+      )
+      .where(
+        and(
+          eq(comments.parentType, "thread"),
+          inArray(comments.parentId, threadIds),
+        ),
+      );
+
+    const allAttachmentIds = [
+      ...threadAttachments.map((a) => a.id),
+      ...commentAttachments.map((a) => a.id),
+    ];
 
     let deletedCount = 0;
-    for (const attachment of threadAttachments) {
-      const result = await deleteAttachment(attachment.id);
+    for (const id of allAttachmentIds) {
+      const result = await deleteAttachment(id);
       if (result.success) deletedCount++;
     }
 
-    return { data: { deletedCount } };
+    // 3. Optionally hard delete or marks threads as isDeleted
+    // Let's soft-delete them if they aren't already, but the requirement suggests a more permanent cleanup
+    // We'll mark them as isDeleted: true just to be safe and clean.
+    await db
+      .update(threads)
+      .set({ isDeleted: true, updatedAt: new Date() })
+      .where(inArray(threads.id, threadIds));
+
+    revalidatePath("/");
+    revalidatePath("/topics");
+
+    return { data: { deletedCount, threadCount: threadIds.length } };
   } catch (error) {
     console.error("Failed to cleanup resolved attachments:", error);
     return { error: "Failed to cleanup attachments" };

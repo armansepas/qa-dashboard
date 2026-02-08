@@ -41,9 +41,9 @@ export async function createTopic(input: z.infer<typeof createTopicSchema>) {
 }
 
 /**
- * Get all active topics with thread counts
+ * Get all topics with thread counts
  */
-export async function getTopics() {
+export async function getTopics(includeDeleted = false) {
   try {
     const allTopics = await db
       .select({
@@ -61,7 +61,7 @@ export async function getTopics() {
         threads,
         and(eq(topics.id, threads.topicId), eq(threads.isDeleted, false)),
       )
-      .where(eq(topics.isDeleted, false))
+      .where(includeDeleted ? undefined : eq(topics.isDeleted, false))
       .groupBy(topics.id)
       .orderBy(desc(topics.createdAt));
 
@@ -186,5 +186,29 @@ export async function deleteTopic(id: string) {
   } catch (error) {
     console.error(`Failed to delete topic ${id}:`, error);
     return { error: "Failed to delete topic" };
+  }
+}
+
+/**
+ * Restore a soft-deleted topic
+ */
+export async function restoreTopic(id: string) {
+  try {
+    const [restoredTopic] = await db
+      .update(topics)
+      .set({
+        isDeleted: false,
+        updatedAt: new Date(),
+      })
+      .where(eq(topics.id, id))
+      .returning();
+
+    revalidatePath("/");
+    revalidatePath("/topics");
+    revalidatePath(`/topics/${id}`);
+    return { data: restoredTopic };
+  } catch (error) {
+    console.error(`Failed to restore topic ${id}:`, error);
+    return { error: "Failed to restore topic" };
   }
 }

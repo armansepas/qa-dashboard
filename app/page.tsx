@@ -16,6 +16,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { TopicsListClient } from "@/app/topics/topics-list-client";
+import { CleanupButton } from "@/components/shared/cleanup-button";
 
 export default async function Home() {
   const [{ data: statsData }, { data: activityData }] = await Promise.all([
@@ -74,7 +75,10 @@ export default async function Home() {
         title="QA Dashboard"
         description="Overview of current topics and issue threads."
       >
-        <TopicsListClient />
+        <div className="flex items-center gap-2">
+          <CleanupButton />
+          <TopicsListClient />
+        </div>
       </PageHeader>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">

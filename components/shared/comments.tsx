@@ -34,6 +34,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+import { RestoreButton } from "@/components/shared/restore-button";
+import { Eye, EyeOff } from "lucide-react";
+
 interface CommentsProps {
   parentType: "topic" | "thread";
   parentId: string;
@@ -45,6 +48,7 @@ export function Comments({ parentType, parentId }: CommentsProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [newCommentContent, setNewCommentContent] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showDeleted, setShowDeleted] = useState(false);
 
   // States for editing
   const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
@@ -60,7 +64,7 @@ export function Comments({ parentType, parentId }: CommentsProps) {
   const fetchComments = useCallback(async () => {
     setIsLoading(true);
     try {
-      const result = await getComments(parentType, parentId);
+      const result = await getComments(parentType, parentId, showDeleted);
       if (result.data) {
         setCommentsList(result.data);
       }
@@ -69,7 +73,7 @@ export function Comments({ parentType, parentId }: CommentsProps) {
     } finally {
       setIsLoading(false);
     }
-  }, [parentType, parentId]);
+  }, [parentType, parentId, showDeleted]);
 
   useEffect(() => {
     fetchComments();
@@ -137,9 +141,7 @@ export function Comments({ parentType, parentId }: CommentsProps) {
     try {
       const result = await deleteComment(deletingCommentId);
       if (result.data) {
-        setCommentsList((prev) =>
-          prev.filter((c) => c.id !== deletingCommentId),
-        );
+        await fetchComments();
         setDeletingCommentId(null);
       } else {
         alert(result.error || "Failed to delete comment");
@@ -153,12 +155,32 @@ export function Comments({ parentType, parentId }: CommentsProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-2 border-b pb-2">
-        <MessageSquare className="h-5 w-5" />
-        <h2 className="text-xl font-semibold">Comments</h2>
-        <span className="bg-muted text-muted-foreground px-2 py-0.5 rounded-full text-xs font-bold">
-          {commentsList.length}
-        </span>
+      <div className="flex items-center justify-between border-b pb-2">
+        <div className="flex items-center gap-2">
+          <MessageSquare className="h-5 w-5" />
+          <h2 className="text-xl font-semibold">Comments</h2>
+          <span className="bg-muted text-muted-foreground px-2 py-0.5 rounded-full text-xs font-bold">
+            {commentsList.length}
+          </span>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setShowDeleted(!showDeleted)}
+          className={cn("h-8 text-xs", showDeleted && "bg-muted")}
+        >
+          {showDeleted ? (
+            <>
+              <EyeOff className="mr-1 h-3.5 w-3.5" />
+              Hide Deleted
+            </>
+          ) : (
+            <>
+              <Eye className="mr-1 h-3.5 w-3.5" />
+              Show Deleted
+            </>
+          )}
+        </Button>
       </div>
 
       <div className="space-y-4">
@@ -184,6 +206,8 @@ export function Comments({ parentType, parentId }: CommentsProps) {
                     isSystem
                       ? "bg-muted/30 border-dashed shadow-none"
                       : "bg-card",
+                    comment.isDeleted &&
+                      "opacity-60 grayscale-[0.5] border-dashed",
                   )}
                 >
                   <CardContent className="p-4">
@@ -208,6 +232,8 @@ export function Comments({ parentType, parentId }: CommentsProps) {
                             isSystem
                               ? "text-muted-foreground italic"
                               : "text-foreground",
+                            comment.isDeleted &&
+                              "line-through text-muted-foreground",
                           )}
                         >
                           {comment.createdBy}
@@ -216,10 +242,20 @@ export function Comments({ parentType, parentId }: CommentsProps) {
                           <Clock className="h-3 w-3" />
                           {format(new Date(comment.createdAt), "MMM d, HH:mm")}
                         </span>
+                        {comment.isDeleted && (
+                          <RestoreButton
+                            id={comment.id}
+                            type="comment"
+                            variant="link"
+                            size="sm"
+                            onRestore={fetchComments}
+                          />
+                        )}
                       </div>
 
                       {!isSystem &&
                         !isEditing &&
+                        !comment.isDeleted &&
                         comment.createdBy === userName && (
                           <div className="flex items-center gap-1">
                             <Button

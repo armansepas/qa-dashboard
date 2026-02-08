@@ -48,6 +48,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { RestoreButton } from "@/components/shared/restore-button";
+import { useSearchParams, usePathname } from "next/navigation";
+import { Eye, EyeOff } from "lucide-react";
 
 interface TopicDetailClientProps {
   initialTopic: Topic;
@@ -59,9 +62,27 @@ export function TopicDetailClient({
   initialThreads,
 }: TopicDetailClientProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const showDeleted = searchParams.get("deleted") === "true";
+
   const { userName } = useIdentity();
   const [topic, setTopic] = useState(initialTopic);
   const [threads, setThreads] = useState(initialThreads);
+
+  React.useEffect(() => {
+    setThreads(initialThreads);
+  }, [initialThreads]);
+
+  const toggleDeleted = () => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (showDeleted) {
+      params.delete("deleted");
+    } else {
+      params.set("deleted", "true");
+    }
+    router.push(`${pathname}?${params.toString()}`);
+  };
 
   // Filter/Sort state
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -379,6 +400,27 @@ export function TopicDetailClient({
                 </Select>
               </div>
 
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={toggleDeleted}
+                  className={cn("h-8 text-xs", showDeleted && "bg-muted")}
+                >
+                  {showDeleted ? (
+                    <>
+                      <EyeOff className="mr-1 h-3.5 w-3.5" />
+                      Hide Deleted
+                    </>
+                  ) : (
+                    <>
+                      <Eye className="mr-1 h-3.5 w-3.5" />
+                      Show Deleted
+                    </>
+                  )}
+                </Button>
+              </div>
+
               <div className="flex items-center gap-2 flex-1 justify-end">
                 <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                   Sort:
@@ -420,11 +462,28 @@ export function TopicDetailClient({
                     key={thread.id}
                     href={`/topics/${topic.id}/threads/${thread.id}`}
                   >
-                    <Card className="hover:border-primary transition-colors cursor-pointer">
+                    <Card
+                      className={cn(
+                        "hover:border-primary transition-colors cursor-pointer",
+                        thread.isDeleted &&
+                          "opacity-60 grayscale-[0.5] border-dashed",
+                      )}
+                    >
                       <CardHeader className="py-3 px-6">
                         <div className="flex items-center justify-between">
-                          <CardTitle className="text-base line-clamp-1">
+                          <CardTitle
+                            className={cn(
+                              "text-base line-clamp-1 flex items-center gap-2",
+                              thread.isDeleted &&
+                                "line-through text-muted-foreground",
+                            )}
+                          >
                             {thread.title}
+                            {thread.isDeleted && (
+                              <div onClick={(e) => e.preventDefault()}>
+                                <RestoreButton id={thread.id} type="thread" />
+                              </div>
+                            )}
                           </CardTitle>
                           <div className="flex items-center gap-2">
                             <span
@@ -437,6 +496,8 @@ export function TopicDetailClient({
                                     : thread.priority === "medium"
                                       ? "bg-blue-100 text-blue-700"
                                       : "bg-slate-100 text-slate-700",
+                                thread.isDeleted &&
+                                  "bg-muted text-muted-foreground",
                               )}
                             >
                               {thread.priority}
@@ -447,6 +508,8 @@ export function TopicDetailClient({
                                 thread.status === "resolved"
                                   ? "bg-green-100 text-green-700"
                                   : "bg-slate-100 text-slate-700",
+                                thread.isDeleted &&
+                                  "bg-muted text-muted-foreground",
                               )}
                             >
                               {thread.status}

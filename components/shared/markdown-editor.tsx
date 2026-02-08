@@ -19,6 +19,8 @@ import { Button } from "@/components/ui/button";
 import { MarkdownRenderer } from "./markdown-renderer";
 import { cn } from "@/lib/utils";
 import { useIdentity } from "@/hooks/use-identity";
+import { getAttachments, deleteAttachment } from "@/lib/actions/attachments";
+import { Trash2 } from "lucide-react";
 
 interface MarkdownEditorProps {
   value: string;
@@ -39,9 +41,29 @@ export function MarkdownEditor({
 }: MarkdownEditorProps) {
   const [isPreview, setIsPreview] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [attachments, setAttachments] = useState<any[]>([]);
+  const [isDeletingAttachment, setIsDeletingAttachment] = useState<
+    string | null
+  >(null);
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { userName } = useIdentity();
+
+  const fetchAttachments = useCallback(async () => {
+    try {
+      const result = await getAttachments(parentType, parentId);
+      if (result.data) {
+        setAttachments(result.data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch attachments", error);
+    }
+  }, [parentType, parentId]);
+
+  React.useEffect(() => {
+    fetchAttachments();
+  }, [fetchAttachments]);
 
   const insertText = (before: string, after: string = "") => {
     const textarea = textareaRef.current;
@@ -109,6 +131,9 @@ export function MarkdownEditor({
         } else {
           onChange(value + insertString);
         }
+
+        // Refresh attachment list
+        fetchAttachments();
       }
     } catch (error) {
       console.error("Upload failed", error);
@@ -140,6 +165,42 @@ export function MarkdownEditor({
     );
     if (files.length > 0) {
       handleUpload(files);
+    }
+  };
+
+  const handleDeleteAttachment = async (id: string, attachmentPath: string) => {
+    if (
+      !confirm(
+        "Are you sure you want to delete this image? It will also be removed from the text.",
+      )
+    )
+      return;
+
+    setIsDeletingAttachment(id);
+    try {
+      const result = await deleteAttachment(id);
+      if (result.success) {
+        // Update markdown content locally too for instant feedback
+        const escapedPath = attachmentPath.replace(
+          /[-\/\\^$*+?.()|[\]{}]/g,
+          "\\$&",
+        );
+        const imageMarkdownRegex = new RegExp(
+          `!\\[.*?\\]\\(${escapedPath}\\)`,
+          "g",
+        );
+        const newValue = value.replace(imageMarkdownRegex, "");
+        onChange(newValue);
+
+        // Refresh list
+        fetchAttachments();
+      } else {
+        alert(result.error || "Failed to delete attachment");
+      }
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setIsDeletingAttachment(null);
     }
   };
 
@@ -298,6 +359,39 @@ export function MarkdownEditor({
           </div>
         )}
       </div>
+
+      {/* Attachment List */}
+      {!isPreview && attachments.length > 0 && (
+        <div className="border-t bg-muted/5 p-2 flex flex-wrap gap-2">
+          {attachments.map((file) => (
+            <div
+              key={file.id}
+              className="relative group w-20 h-20 border rounded overflow-hidden bg-background"
+            >
+              <img
+                src={file.path}
+                alt={file.filename}
+                className="w-full h-full object-cover"
+              />
+              <button
+                type="button"
+                onClick={() => handleDeleteAttachment(file.id, file.path)}
+                disabled={isDeletingAttachment === file.id}
+                className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+              >
+                {isDeletingAttachment === file.id ? (
+                  <Loader2 className="h-5 w-5 animate-spin text-white" />
+                ) : (
+                  <Trash2 className="h-5 w-5 text-white" />
+                )}
+              </button>
+              <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-[8px] text-white px-1 truncate">
+                {file.filename}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Footer Info */}
       {!isPreview && !isUploading && (
