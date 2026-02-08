@@ -1,23 +1,24 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { topics } from "@/db/schema";
+import { topics, comments, threads, Topic } from "@/db/schema";
 import { createTopicSchema, updateTopicSchema } from "@/lib/validation";
-import { eq, and, desc } from "drizzle-orm";
+import { eq, and, desc, count } from "drizzle-orm";
 import { ulid } from "ulid";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 
 /**
  * Create a new topic
  */
-export async function createTopic(input: any) {
+export async function createTopic(input: z.infer<typeof createTopicSchema>) {
   const validated = createTopicSchema.safeParse(input);
   if (!validated.success) {
     return { error: validated.error.format() };
   }
 
-  const { title, description, createdBy } = validated.data;
-  const id = ulid();
+  const { id: providedId, title, description, createdBy } = validated.data;
+  const id = providedId || ulid();
 
   try {
     const [newTopic] = await db
@@ -31,6 +32,7 @@ export async function createTopic(input: any) {
       .returning();
 
     revalidatePath("/");
+    revalidatePath("/topics");
     return { data: newTopic };
   } catch (error) {
     console.error("Failed to create topic:", error);
@@ -39,14 +41,28 @@ export async function createTopic(input: any) {
 }
 
 /**
- * Get all active topics
+ * Get all active topics with thread counts
  */
 export async function getTopics() {
   try {
     const allTopics = await db
-      .select()
+      .select({
+        id: topics.id,
+        title: topics.title,
+        description: topics.description,
+        createdBy: topics.createdBy,
+        createdAt: topics.createdAt,
+        updatedAt: topics.updatedAt,
+        isDeleted: topics.isDeleted,
+        threadCount: count(threads.id),
+      })
       .from(topics)
+      .leftJoin(
+        threads,
+        and(eq(topics.id, threads.topicId), eq(threads.isDeleted, false)),
+      )
       .where(eq(topics.isDeleted, false))
+      .groupBy(topics.id)
       .orderBy(desc(topics.createdAt));
 
     return { data: allTopics };
@@ -81,15 +97,27 @@ export async function getTopicById(id: string) {
 /**
  * Update a topic
  */
-export async function updateTopic(input: any) {
+export async function updateTopic(input: z.infer<typeof updateTopicSchema>) {
   const validated = updateTopicSchema.safeParse(input);
   if (!validated.success) {
     return { error: validated.error.format() };
   }
 
-  const { id, ...data } = validated.data;
+  const { id, updatedBy, ...data } = validated.data;
 
   try {
+    // 1. Get current state for comparison
+    const [currentTopic] = await db
+      .select()
+      .from(topics)
+      .where(eq(topics.id, id))
+      .limit(1);
+
+    if (!currentTopic) {
+      return { error: "Topic not found" };
+    }
+
+    // 2. Perform update
     const [updatedTopic] = await db
       .update(topics)
       .set({
@@ -103,7 +131,34 @@ export async function updateTopic(input: any) {
       return { error: "Topic not found or update failed" };
     }
 
+    // 3. Detect changes and create system comments
+    const systemComments = [];
+
+    if (data.description && data.description !== currentTopic.description) {
+      systemComments.push(`${updatedBy || "Someone"} updated the description`);
+    }
+    if (data.title && data.title !== currentTopic.title) {
+      systemComments.push(
+        `${updatedBy || "Someone"} changed title to **${data.title}**`,
+      );
+    }
+
+    if (systemComments.length > 0) {
+      await Promise.all(
+        systemComments.map((msg) =>
+          db.insert(comments).values({
+            id: ulid(),
+            parentType: "topic",
+            parentId: id,
+            content: msg,
+            createdBy: "System",
+          }),
+        ),
+      );
+    }
+
     revalidatePath(`/topics/${id}`);
+    revalidatePath("/topics");
     revalidatePath("/");
     return { data: updatedTopic };
   } catch (error) {

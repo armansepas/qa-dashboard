@@ -6,31 +6,41 @@ import {
   Library,
   MessageSquare,
   AlertCircle,
+  Clock,
+  User,
 } from "lucide-react";
+import { getDashboardStats, getRecentActivity } from "@/lib/actions/dashboard";
+import Link from "next/link";
+import { format } from "date-fns";
 
-export default function Home() {
+export default async function Home() {
+  const [{ data: statsData }, { data: activityData }] = await Promise.all([
+    getDashboardStats(),
+    getRecentActivity(),
+  ]);
+
   const stats = [
     {
       label: "Total Topics",
-      value: "0",
+      value: statsData?.totalTopics || 0,
       icon: FolderKanban,
       color: "text-blue-500",
     },
     {
       label: "Total Threads",
-      value: "0",
+      value: statsData?.totalThreads || 0,
       icon: Library,
       color: "text-primary",
     },
     {
       label: "Open Threads",
-      value: "0",
+      value: statsData?.openThreads || 0,
       icon: AlertCircle,
       color: "text-red-500",
     },
     {
       label: "Total Comments",
-      value: "0",
+      value: statsData?.totalComments || 0,
       icon: MessageSquare,
       color: "text-success",
     },
@@ -62,12 +72,44 @@ export default function Home() {
       <div className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-7">
         <Card className="lg:col-span-4">
           <CardHeader>
-            <CardTitle>Recent Activity</CardTitle>
+            <CardTitle>Recent Threads</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">
-              No recent activity found.
-            </p>
+            {activityData?.recentThreads &&
+            activityData.recentThreads.length > 0 ? (
+              <div className="space-y-4">
+                {activityData.recentThreads.map((thread) => (
+                  <Link
+                    key={thread.id}
+                    href={`/threads/${thread.id}`}
+                    className="flex items-center justify-between p-2 rounded hover:bg-muted transition-colors border"
+                  >
+                    <div className="flex flex-col">
+                      <span className="font-medium text-sm">
+                        {thread.title}
+                      </span>
+                      <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
+                        <span className="flex items-center gap-1">
+                          <User className="h-3 w-3" />
+                          {thread.createdBy}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Clock className="h-3 w-3" />
+                          {format(new Date(thread.updatedAt), "MMM d")}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="text-[10px] bg-secondary px-2 py-0.5 rounded font-bold uppercase tracking-wider">
+                      {thread.status}
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No recent activity found.
+              </p>
+            )}
           </CardContent>
         </Card>
         <Card className="lg:col-span-3">
@@ -75,9 +117,36 @@ export default function Home() {
             <CardTitle>Recent Topics</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">
-              No topics created yet.
-            </p>
+            {activityData?.recentTopics &&
+            activityData.recentTopics.length > 0 ? (
+              <div className="space-y-4">
+                {activityData.recentTopics.map((topic) => (
+                  <Link
+                    key={topic.id}
+                    href={`/topics/${topic.id}`}
+                    className="flex flex-col p-3 rounded hover:bg-muted transition-colors border group"
+                  >
+                    <span className="font-medium group-hover:text-primary transition-colors">
+                      {topic.title}
+                    </span>
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground mt-2">
+                      <span className="flex items-center gap-1">
+                        <User className="h-3 w-3" />
+                        {topic.createdBy}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        {format(new Date(topic.createdAt), "MMM d, yyyy")}
+                      </span>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No topics created yet.
+              </p>
+            )}
           </CardContent>
         </Card>
       </div>

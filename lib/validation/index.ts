@@ -4,6 +4,7 @@ import { z } from "zod";
  * Topic validation schemas
  */
 export const createTopicSchema = z.object({
+  id: z.string().optional(),
   title: z.string().min(1, "Title is required").max(100),
   description: z.string().min(1, "Description is required"),
   createdBy: z.string().min(1, "Creator name is required"),
@@ -13,6 +14,7 @@ export const updateTopicSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1, "Title is required").max(100).optional(),
   description: z.string().min(1, "Description is required").optional(),
+  updatedBy: z.string().min(1, "Updater name is required").optional(),
 });
 
 /**
