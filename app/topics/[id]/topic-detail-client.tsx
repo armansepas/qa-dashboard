@@ -38,6 +38,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ThreadDialog } from "@/components/shared/thread-dialog";
+
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface TopicDetailClientProps {
   initialTopic: Topic;
@@ -51,7 +60,14 @@ export function TopicDetailClient({
   const router = useRouter();
   const { userName } = useIdentity();
   const [topic, setTopic] = useState(initialTopic);
-  const [threads] = useState(initialThreads);
+  const [threads, setThreads] = useState(initialThreads);
+
+  // Filter/Sort state
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [priorityFilter, setPriorityFilter] = useState<string>("all");
+  const [sortBy, setSortBy] = useState<"newest" | "oldest" | "priority">(
+    "newest",
+  );
 
   // Title editing state
   const [isEditingTitle, setIsEditingTitle] = useState(false);
@@ -66,6 +82,30 @@ export function TopicDetailClient({
   const [isDeleting, setIsDeleting] = useState(false);
 
   const [isSaving, setIsSaving] = useState(false);
+
+  const filteredThreads = threads
+    .filter((t) => (statusFilter === "all" ? true : t.status === statusFilter))
+    .filter((t) =>
+      priorityFilter === "all" ? true : t.priority === priorityFilter,
+    )
+    .sort((a, b) => {
+      if (sortBy === "newest")
+        return (
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+      if (sortBy === "oldest")
+        return (
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+        );
+      if (sortBy === "priority") {
+        const priorityMap = { urgent: 4, high: 3, medium: 2, low: 1 };
+        return (
+          priorityMap[b.priority as keyof typeof priorityMap] -
+          priorityMap[a.priority as keyof typeof priorityMap]
+        );
+      }
+      return 0;
+    });
 
   const handleSaveTitle = async () => {
     if (!editTitle.trim() || editTitle === topic.title) {
@@ -295,30 +335,90 @@ export function TopicDetailClient({
                   {threads.length}
                 </span>
               </div>
-              <Button asChild>
-                <Link href={`/topics/${topic.id}/new-thread`}>
-                  <Plus className="mr-2 h-4 w-4" />
-                  New Thread
-                </Link>
-              </Button>
+              <ThreadDialog topicId={topic.id} />
             </div>
 
-            {threads.length === 0 ? (
+            <div className="flex flex-wrap items-center gap-4 bg-muted/30 p-4 rounded-lg border">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Status:
+                </span>
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                  <SelectTrigger className="w-[130px] h-8 text-xs">
+                    <SelectValue placeholder="All" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All</SelectItem>
+                    <SelectItem value="open">Open</SelectItem>
+                    <SelectItem value="inProgress">In Progress</SelectItem>
+                    <SelectItem value="resolved">Resolved</SelectItem>
+                    <SelectItem value="blocked">Blocked</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Priority:
+                </span>
+                <Select
+                  value={priorityFilter}
+                  onValueChange={setPriorityFilter}
+                >
+                  <SelectTrigger className="w-[110px] h-8 text-xs">
+                    <SelectValue placeholder="All" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All</SelectItem>
+                    <SelectItem value="low">Low</SelectItem>
+                    <SelectItem value="medium">Medium</SelectItem>
+                    <SelectItem value="high">High</SelectItem>
+                    <SelectItem value="urgent">Urgent</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex items-center gap-2 flex-1 justify-end">
+                <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  Sort:
+                </span>
+                <Select value={sortBy} onValueChange={(v: any) => setSortBy(v)}>
+                  <SelectTrigger className="w-[110px] h-8 text-xs">
+                    <SelectValue placeholder="Newest" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="newest">Newest</SelectItem>
+                    <SelectItem value="oldest">Oldest</SelectItem>
+                    <SelectItem value="priority">Priority</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {filteredThreads.length === 0 ? (
               <Card className="border-dashed flex flex-col items-center justify-center py-12 bg-muted/20">
                 <AlertCircle className="h-10 w-10 text-muted-foreground mb-3" />
                 <p className="text-muted-foreground">
-                  No threads found in this topic.
+                  {threads.length === 0
+                    ? "No threads found in this topic."
+                    : "No threads match your filters."}
                 </p>
-                <Button variant="link" asChild>
-                  <Link href={`/topics/${topic.id}/new-thread`}>
-                    Create the first thread
-                  </Link>
-                </Button>
+                {threads.length === 0 && (
+                  <ThreadDialog
+                    topicId={topic.id}
+                    trigger={
+                      <Button variant="link">Create the first thread</Button>
+                    }
+                  />
+                )}
               </Card>
             ) : (
               <div className="grid gap-3">
-                {threads.map((thread) => (
-                  <Link key={thread.id} href={`/threads/${thread.id}`}>
+                {filteredThreads.map((thread) => (
+                  <Link
+                    key={thread.id}
+                    href={`/topics/${topic.id}/threads/${thread.id}`}
+                  >
                     <Card className="hover:border-primary transition-colors cursor-pointer">
                       <CardHeader className="py-3 px-6">
                         <div className="flex items-center justify-between">

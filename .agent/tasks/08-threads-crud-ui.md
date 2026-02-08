@@ -1,6 +1,6 @@
 # Task 08: Threads CRUD UI
 
-## Status: ⏳ PENDING
+## Status: ✅ COMPLETED
 
 ## Requirements
 
@@ -33,11 +33,24 @@
 
 ## Completed
 
+- ✅ Implemented `ThreadDialog` for creating new threads with pre-generated ULID for image uploads.
+- ✅ Updated `TopicDetailClient` to list threads with filtering (status/priority) and sorting.
+- ✅ Created `ThreadPage` and `ThreadDetailClient` for the detail view at `/topics/[id]/threads/[threadId]`.
+- ✅ Implemented inline editing for thread title and description (markdown).
+- ✅ Implemented status and priority selection with automatic system comments (via server action).
+- ✅ Added soft-delete functionality for threads with confirmation dialog.
+- ✅ Implemented breadcrumbs: Topics > [Topic Title] > [Thread Title].
+- ✅ Created `Badge` UI component.
+- ✅ Updated `createThread` action and schema to support client-side ID generation.
+
 ## Files Created
 
 ### Code
 
-### Documentation
+- `/app/topics/[id]/threads/[threadId]/page.tsx` — Thread detail server component
+- `/app/topics/[id]/threads/[threadId]/thread-detail-client.tsx` — Thread detail client component
+- `/components/shared/thread-dialog.tsx` — Thread creation dialog
+- `/components/ui/badge.tsx` — Badge UI component
 
 ## Next Steps
 

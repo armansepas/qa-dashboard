@@ -16,8 +16,15 @@ export async function createThread(input: any) {
     return { error: validated.error.format() };
   }
 
-  const { topicId, title, description, priority, createdBy } = validated.data;
-  const id = ulid();
+  const {
+    id: providedId,
+    topicId,
+    title,
+    description,
+    priority,
+    createdBy,
+  } = validated.data;
+  const id = providedId || ulid();
 
   try {
     const [newThread] = await db
@@ -151,7 +158,7 @@ export async function updateThread(input: any) {
       );
     }
 
-    revalidatePath(`/threads/${id}`);
+    revalidatePath(`/topics/${currentThread.topicId}/threads/${id}`);
     revalidatePath(`/topics/${currentThread.topicId}`);
     return { data: updatedThread };
   } catch (error) {

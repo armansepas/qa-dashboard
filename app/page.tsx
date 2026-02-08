@@ -81,7 +81,7 @@ export default async function Home() {
                 {activityData.recentThreads.map((thread) => (
                   <Link
                     key={thread.id}
-                    href={`/threads/${thread.id}`}
+                    href={`/topics/${thread.topicId}/threads/${thread.id}`}
                     className="flex items-center justify-between p-2 rounded hover:bg-muted transition-colors border"
                   >
                     <div className="flex flex-col">

@@ -21,6 +21,7 @@ export const updateTopicSchema = z.object({
  * Thread validation schemas
  */
 export const createThreadSchema = z.object({
+  id: z.string().optional(),
   topicId: z.string().min(1),
   title: z.string().min(1, "Title is required").max(200),
   description: z.string().min(1, "Description is required"),
