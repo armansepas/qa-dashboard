@@ -1,6 +1,6 @@
 # Task 03: API Layer (Server Actions / Route Handlers)
 
-## Status: ⏳ PENDING
+## Status: ✅ COMPLETED
 
 ## Requirements
 
@@ -31,11 +31,26 @@
 
 ## Completed
 
+- ✅ Decisions made: Used Server Actions for all CRUD operations.
+- ✅ Implemented Topic Server Actions in `lib/actions/topics.ts`.
+- ✅ Implemented Thread Server Actions in `lib/actions/threads.ts` with automated system comments for changes in status, priority, description, or title.
+- ✅ Implemented Comment Server Actions in `lib/actions/comments.ts`.
+- ✅ Added Zod validation schemas in `lib/validation/index.ts`.
+- ✅ Integrated `ulid` for ID generation.
+- ✅ Integrated Next.js `revalidatePath` for cache invalidation.
+
 ## Files Created
 
 ### Code
 
+- [lib/validation/index.ts](lib/validation/index.ts) — Zod validation schemas.
+- [lib/actions/topics.ts](lib/actions/topics.ts) — Server actions for Topics.
+- [lib/actions/threads.ts](lib/actions/threads.ts) — Server actions for Threads (including system comment logic).
+- [lib/actions/comments.ts](lib/actions/comments.ts) — Server actions for Comments.
+
 ### Documentation
+
+- [/.agent/api/actions.md](.agent/api/actions.md) — Documentation for the API layer.
 
 ## Next Steps
 
