@@ -16,10 +16,17 @@ export async function getDashboardStats() {
       .from(threads)
       .where(eq(threads.isDeleted, false));
 
-    const [openThreadCount] = await db
-      .select({ value: count() })
+    const statusBreakdown = await db
+      .select({ status: threads.status, value: count() })
       .from(threads)
-      .where(and(eq(threads.isDeleted, false), eq(threads.status, "open")));
+      .where(eq(threads.isDeleted, false))
+      .groupBy(threads.status);
+
+    const priorityBreakdown = await db
+      .select({ priority: threads.priority, value: count() })
+      .from(threads)
+      .where(eq(threads.isDeleted, false))
+      .groupBy(threads.priority);
 
     const [commentCount] = await db
       .select({ value: count() })
@@ -30,7 +37,14 @@ export async function getDashboardStats() {
       data: {
         totalTopics: topicCount.value,
         totalThreads: threadCount.value,
-        openThreads: openThreadCount.value,
+        statusBreakdown: statusBreakdown.reduce(
+          (acc, curr) => ({ ...acc, [curr.status]: curr.value }),
+          {} as Record<string, number>,
+        ),
+        priorityBreakdown: priorityBreakdown.reduce(
+          (acc, curr) => ({ ...acc, [curr.priority]: curr.value }),
+          {} as Record<string, number>,
+        ),
         totalComments: commentCount.value,
       },
     };
@@ -53,7 +67,7 @@ export async function getRecentActivity() {
       .select()
       .from(topics)
       .where(eq(topics.isDeleted, false))
-      .orderBy(desc(topics.createdAt))
+      .orderBy(desc(topics.updatedAt))
       .limit(5);
 
     return {

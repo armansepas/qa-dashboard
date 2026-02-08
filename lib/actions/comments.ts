@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { comments } from "@/db/schema";
+import { comments, threads, topics } from "@/db/schema";
 import { createCommentSchema, updateCommentSchema } from "@/lib/validation";
 import { eq, and, asc } from "drizzle-orm";
 import { ulid } from "ulid";
@@ -31,11 +31,40 @@ export async function createComment(input: any) {
       })
       .returning();
 
+    // Update parent's updatedAt to reflect last activity
+    if (parentType === "thread") {
+      await db
+        .update(threads)
+        .set({ updatedAt: new Date() })
+        .where(eq(threads.id, parentId));
+
+      // Also update the topic's updatedAt for the thread's topic
+      const [thread] = await db
+        .select({ topicId: threads.topicId })
+        .from(threads)
+        .where(eq(threads.id, parentId))
+        .limit(1);
+
+      if (thread) {
+        await db
+          .update(topics)
+          .set({ updatedAt: new Date() })
+          .where(eq(topics.id, thread.topicId));
+      }
+    } else if (parentType === "topic") {
+      await db
+        .update(topics)
+        .set({ updatedAt: new Date() })
+        .where(eq(topics.id, parentId));
+    }
+
     if (parentType === "topic") {
       revalidatePath(`/topics/${parentId}`);
     } else {
       revalidatePath(`/threads/${parentId}`);
     }
+
+    revalidatePath("/");
 
     return { data: newComment };
   } catch (error) {

@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { threads, comments } from "@/db/schema";
+import { threads, comments, topics } from "@/db/schema";
 import { createThreadSchema, updateThreadSchema } from "@/lib/validation";
 import { eq, and, desc } from "drizzle-orm";
 import { ulid } from "ulid";
@@ -40,7 +40,14 @@ export async function createThread(input: any) {
       })
       .returning();
 
+    // Update parent topic's updatedAt
+    await db
+      .update(topics)
+      .set({ updatedAt: new Date() })
+      .where(eq(topics.id, topicId));
+
     revalidatePath(`/topics/${topicId}`);
+    revalidatePath("/");
     return { data: newThread };
   } catch (error) {
     console.error("Failed to create thread:", error);
