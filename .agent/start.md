@@ -197,7 +197,7 @@ Every place where user can write text (description of topic, description of thre
 
 ## Development Instructions
 
-There will be documentation markdown files for everything in `/agent-docs` folder. Before doing any editing or creating files, you should:
+There will be documentation markdown files for everything in `/.agent` folder. Before doing any editing or creating files, you should:
 
 1. **Double-check the docs**
 2. **Read the related code** based on the docs given
@@ -313,7 +313,7 @@ Every task file should follow this format:
 
 **### Documentation**
 
-- `/agent-docs/category/doc.md`
+- `/.agent/category/doc.md`
 
 **## Next Steps**
 
@@ -374,8 +374,8 @@ Every major feature or module should have a README that includes:
 
 ## File Organization
 
-- `/agent-docs/tasks/` — All task definitions and tracking
-- `/agent-docs/[category]/` — Feature/module documentation
+- `/.agent/tasks/` — All task definitions and tracking
+- `/.agent/[category]/` — Feature/module documentation
 - Keep documentation **parallel to code structure**
 - One markdown file per topic/feature
 - Use clear, descriptive filenames
