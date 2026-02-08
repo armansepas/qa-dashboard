@@ -26,6 +26,7 @@ import {
 import { MarkdownEditor } from "@/components/shared/markdown-editor";
 import { useRouter } from "next/navigation";
 import { ulid } from "ulid";
+import { useToast } from "@/hooks/use-toast";
 
 interface ThreadDialogProps {
   topicId: string;
@@ -35,6 +36,7 @@ interface ThreadDialogProps {
 export function ThreadDialog({ topicId, trigger }: ThreadDialogProps) {
   const router = useRouter();
   const { userName } = useIdentity();
+  const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -74,15 +76,31 @@ export function ThreadDialog({ topicId, trigger }: ThreadDialogProps) {
         setDescription("");
         setPriority("medium");
         setOpen(false);
+        toast({
+          title: "Thread created",
+          description: `"${result.data.title}" has been reported.`,
+          variant: "success",
+        });
         router.refresh();
         // Redirect to the new thread
         router.push(`/topics/${topicId}/threads/${tempId}`);
       } else {
-        alert(result.error || "Failed to create thread");
+        toast({
+          title: "Error",
+          description:
+            typeof result.error === "string"
+              ? result.error
+              : "Failed to create thread",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error(error);
-      alert("An unexpected error occurred");
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }

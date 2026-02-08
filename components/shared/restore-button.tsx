@@ -7,6 +7,7 @@ import { restoreTopic } from "@/lib/actions/topics";
 import { restoreThread } from "@/lib/actions/threads";
 import { restoreComment } from "@/lib/actions/comments";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/hooks/use-toast";
 
 interface RestoreButtonProps {
   id: string;
@@ -24,6 +25,7 @@ export function RestoreButton({
   onRestore,
 }: RestoreButtonProps) {
   const [isRestoring, setIsRestoring] = useState(false);
+  const { toast } = useToast();
   const router = useRouter();
 
   const handleRestore = async (e: React.MouseEvent) => {
@@ -42,16 +44,33 @@ export function RestoreButton({
       }
 
       if (result?.data) {
+        toast({
+          title: "Restored",
+          description: `The ${type} has been restored.`,
+          variant: "success",
+        });
         if (onRestore) {
           onRestore();
         } else {
           router.refresh();
         }
       } else {
-        alert(result?.error || `Failed to restore ${type}`);
+        toast({
+          title: "Error",
+          description:
+            typeof result?.error === "string"
+              ? result.error
+              : `Failed to restore ${type}`,
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error(error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
     } finally {
       setIsRestoring(false);
     }

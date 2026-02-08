@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { MarkdownEditor } from "@/components/shared/markdown-editor";
 import { createTopic } from "@/lib/actions/topics";
 import { useIdentity } from "@/hooks/use-identity";
+import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 
 interface TopicDialogProps {
@@ -25,6 +26,7 @@ interface TopicDialogProps {
 export function TopicDialog({ open, onOpenChange }: TopicDialogProps) {
   const router = useRouter();
   const { userName } = useIdentity();
+  const { toast } = useToast();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -54,13 +56,29 @@ export function TopicDialog({ open, onOpenChange }: TopicDialogProps) {
 
       if (result.data) {
         onOpenChange(false);
+        toast({
+          title: "Topic created",
+          description: `"${result.data.title}" has been created successfully.`,
+          variant: "success",
+        });
         router.push(`/topics/${result.data.id}`);
       } else {
-        alert(result.error || "Failed to create topic");
+        toast({
+          title: "Error",
+          description:
+            typeof result.error === "string"
+              ? result.error
+              : "Failed to create topic",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error(error);
-      alert("An error occurred");
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }

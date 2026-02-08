@@ -24,6 +24,7 @@ import {
   deleteComment,
 } from "@/lib/actions/comments";
 import { useIdentity } from "@/hooks/use-identity";
+import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import {
   Dialog,
@@ -44,6 +45,7 @@ interface CommentsProps {
 
 export function Comments({ parentType, parentId }: CommentsProps) {
   const { userName } = useIdentity();
+  const { toast } = useToast();
   const [commentsList, setCommentsList] = useState<Comment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [newCommentContent, setNewCommentContent] = useState("");
@@ -94,15 +96,28 @@ export function Comments({ parentType, parentId }: CommentsProps) {
       if (result.data) {
         setNewCommentContent("");
         setCommentsList((prev) => [...prev, result.data as Comment]);
+        toast({
+          title: "Comment posted",
+          description: "Your comment has been added.",
+          variant: "success",
+        });
       } else {
-        alert(
-          result.error ||
-            (result as any).error?.content?._errors?.[0] ||
-            "Failed to create comment",
-        );
+        toast({
+          title: "Error",
+          description:
+            typeof result.error === "string"
+              ? result.error
+              : "Failed to create comment",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error(error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -124,11 +139,28 @@ export function Comments({ parentType, parentId }: CommentsProps) {
         );
         setEditingCommentId(null);
         setEditContent("");
+        toast({
+          title: "Comment updated",
+          description: "Your changes have been saved.",
+          variant: "success",
+        });
       } else {
-        alert(result.error || "Failed to update comment");
+        toast({
+          title: "Error",
+          description:
+            typeof result.error === "string"
+              ? result.error
+              : "Failed to update comment",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error(error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
     } finally {
       setIsSavingEdit(false);
     }
@@ -143,11 +175,27 @@ export function Comments({ parentType, parentId }: CommentsProps) {
       if (result.data) {
         await fetchComments();
         setDeletingCommentId(null);
+        toast({
+          title: "Comment deleted",
+          description: "The comment has been removed.",
+        });
       } else {
-        alert(result.error || "Failed to delete comment");
+        toast({
+          title: "Error",
+          description:
+            typeof result.error === "string"
+              ? result.error
+              : "Failed to delete comment",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error(error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
     } finally {
       setIsDeleting(false);
     }

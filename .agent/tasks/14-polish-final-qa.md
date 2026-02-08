@@ -1,6 +1,6 @@
 # Task 14: Polish, Error Handling & Final QA
 
-## Status: ⏳ PENDING
+## Status: ✅ COMPLETED
 
 ## Requirements
 
@@ -30,11 +30,34 @@
 
 ## Completed
 
+- ✅ Global error boundary implemented in `app/error.tsx`
+- ✅ 404 page created in `app/not-found.tsx`
+- ✅ Skeleton loading states added for all major routes (Home, Topics, Topic Detail, Thread Detail)
+- ✅ Toast notification system implemented using Radix UI Toast and custom `useToast` hook
+- ✅ All `alert()` and `confirm()` calls replaced with Toasts and shadcn Dialogs
+- ✅ Integrated Toasts into all CRUD operations (Create/Update/Delete/Restore)
+- ✅ Verified empty states for Topics, Threads, and Comments
+- ✅ Fixed missing `Label` component and other UI linting suggestions
+- ✅ Updated `README.md` with complete project info and tech stack details
+
 ## Files Created
 
 ### Code
 
+- `app/error.tsx`
+- `app/not-found.tsx`
+- `app/loading.tsx`
+- `app/topics/loading.tsx`
+- `app/topics/[id]/loading.tsx`
+- `app/topics/[id]/threads/[threadId]/loading.tsx`
+- `components/ui/toast.tsx`
+- `components/ui/toaster.tsx`
+- `components/ui/label.tsx`
+- `hooks/use-toast.ts`
+
 ### Documentation
+
+- `README.md` (Updated)
 
 ## Next Steps
 

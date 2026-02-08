@@ -22,6 +22,7 @@ import { MarkdownRenderer } from "@/components/shared/markdown-renderer";
 import { MarkdownEditor } from "@/components/shared/markdown-editor";
 import { updateThread, deleteThread } from "@/lib/actions/threads";
 import { useIdentity } from "@/hooks/use-identity";
+import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import {
   Dialog,
@@ -52,6 +53,7 @@ export function ThreadDetailClient({
 }: ThreadDetailClientProps) {
   const router = useRouter();
   const { userName } = useIdentity();
+  const { toast } = useToast();
   const [thread, setThread] = useState(initialThread);
 
   // Title editing state
@@ -85,11 +87,28 @@ export function ThreadDetailClient({
       if (result.data) {
         setThread(result.data as Thread);
         setIsEditingTitle(false);
+        toast({
+          title: "Title updated",
+          description: "Thread title has been updated successfully.",
+          variant: "success",
+        });
       } else {
-        alert(result.error || "Failed to update title");
+        toast({
+          title: "Error",
+          description:
+            typeof result.error === "string"
+              ? result.error
+              : "Failed to update title",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error(error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
     } finally {
       setIsSaving(false);
     }
@@ -111,11 +130,28 @@ export function ThreadDetailClient({
       if (result.data) {
         setThread(result.data as Thread);
         setIsEditingDescription(false);
+        toast({
+          title: "Description updated",
+          description: "Thread description has been updated successfully.",
+          variant: "success",
+        });
       } else {
-        alert(result.error || "Failed to update description");
+        toast({
+          title: "Error",
+          description:
+            typeof result.error === "string"
+              ? result.error
+              : "Failed to update description",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error(error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
     } finally {
       setIsSaving(false);
     }
@@ -133,11 +169,28 @@ export function ThreadDetailClient({
       });
       if (result.data) {
         setThread(result.data as Thread);
+        toast({
+          title: "Status updated",
+          description: `Status changed to ${status}.`,
+          variant: "success",
+        });
       } else {
-        alert(result.error || "Failed to update status");
+        toast({
+          title: "Error",
+          description:
+            typeof result.error === "string"
+              ? result.error
+              : "Failed to update status",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error(error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
     } finally {
       setIsSaving(false);
     }
@@ -155,11 +208,28 @@ export function ThreadDetailClient({
       });
       if (result.data) {
         setThread(result.data as Thread);
+        toast({
+          title: "Priority updated",
+          description: `Priority raised to ${priority}.`,
+          variant: "success",
+        });
       } else {
-        alert(result.error || "Failed to update priority");
+        toast({
+          title: "Error",
+          description:
+            typeof result.error === "string"
+              ? result.error
+              : "Failed to update priority",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error(error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
     } finally {
       setIsSaving(false);
     }
@@ -170,12 +240,28 @@ export function ThreadDetailClient({
     try {
       const result = await deleteThread(thread.id);
       if (result.data) {
+        toast({
+          title: "Thread deleted",
+          description: `"${thread.title}" has been moved to trash.`,
+        });
         router.push(`/topics/${topic.id}`);
       } else {
-        alert(result.error || "Failed to delete thread");
+        toast({
+          title: "Error",
+          description:
+            typeof result.error === "string"
+              ? result.error
+              : "Failed to delete thread",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error(error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
     } finally {
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);

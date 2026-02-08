@@ -29,6 +29,7 @@ import { MarkdownRenderer } from "@/components/shared/markdown-renderer";
 import { MarkdownEditor } from "@/components/shared/markdown-editor";
 import { updateTopic, deleteTopic } from "@/lib/actions/topics";
 import { useIdentity } from "@/hooks/use-identity";
+import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import {
   Dialog,
@@ -67,6 +68,7 @@ export function TopicDetailClient({
   const showDeleted = searchParams.get("deleted") === "true";
 
   const { userName } = useIdentity();
+  const { toast } = useToast();
   const [topic, setTopic] = useState(initialTopic);
   const [threads, setThreads] = useState(initialThreads);
 
@@ -146,11 +148,28 @@ export function TopicDetailClient({
       if (result.data) {
         setTopic(result.data as Topic);
         setIsEditingTitle(false);
+        toast({
+          title: "Title updated",
+          description: "Topic title has been updated successfully.",
+          variant: "success",
+        });
       } else {
-        alert(result.error || "Failed to update title");
+        toast({
+          title: "Error",
+          description:
+            typeof result.error === "string"
+              ? result.error
+              : "Failed to update title",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error(error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
     } finally {
       setIsSaving(false);
     }
@@ -172,11 +191,28 @@ export function TopicDetailClient({
       if (result.data) {
         setTopic(result.data as Topic);
         setIsEditingDescription(false);
+        toast({
+          title: "Description updated",
+          description: "Topic description has been updated successfully.",
+          variant: "success",
+        });
       } else {
-        alert(result.error || "Failed to update description");
+        toast({
+          title: "Error",
+          description:
+            typeof result.error === "string"
+              ? result.error
+              : "Failed to update description",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error(error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
     } finally {
       setIsSaving(false);
     }
@@ -187,12 +223,28 @@ export function TopicDetailClient({
     try {
       const result = await deleteTopic(topic.id);
       if (result.data) {
+        toast({
+          title: "Topic deleted",
+          description: `"${topic.title}" has been moved to trash.`,
+        });
         router.push("/topics");
       } else {
-        alert(result.error || "Failed to delete topic");
+        toast({
+          title: "Error",
+          description:
+            typeof result.error === "string"
+              ? result.error
+              : "Failed to delete topic",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error(error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
     } finally {
       setIsDeleting(false);
       setIsDeleteDialogOpen(false);

@@ -19,8 +19,18 @@ import { Button } from "@/components/ui/button";
 import { MarkdownRenderer } from "./markdown-renderer";
 import { cn } from "@/lib/utils";
 import { useIdentity } from "@/hooks/use-identity";
+import { useToast } from "@/hooks/use-toast";
 import { getAttachments, deleteAttachment } from "@/lib/actions/attachments";
 import { Trash2 } from "lucide-react";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface MarkdownEditorProps {
   value: string;
@@ -45,10 +55,15 @@ export function MarkdownEditor({
   const [isDeletingAttachment, setIsDeletingAttachment] = useState<
     string | null
   >(null);
+  const [attachmentToDelete, setAttachmentToDelete] = useState<{
+    id: string;
+    path: string;
+  } | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { userName } = useIdentity();
+  const { toast } = useToast();
 
   const fetchAttachments = useCallback(async () => {
     try {
@@ -137,7 +152,11 @@ export function MarkdownEditor({
       }
     } catch (error) {
       console.error("Upload failed", error);
-      alert("Failed to upload image. Please try again.");
+      toast({
+        title: "Upload failed",
+        description: "Failed to upload image. Please try again.",
+        variant: "destructive",
+      });
     } finally {
       setIsUploading(false);
     }
@@ -168,14 +187,10 @@ export function MarkdownEditor({
     }
   };
 
-  const handleDeleteAttachment = async (id: string, attachmentPath: string) => {
-    if (
-      !confirm(
-        "Are you sure you want to delete this image? It will also be removed from the text.",
-      )
-    )
-      return;
+  const handleConfirmDeleteAttachment = async () => {
+    if (!attachmentToDelete) return;
 
+    const { id, path: attachmentPath } = attachmentToDelete;
     setIsDeletingAttachment(id);
     try {
       const result = await deleteAttachment(id);
@@ -194,13 +209,27 @@ export function MarkdownEditor({
 
         // Refresh list
         fetchAttachments();
+        toast({
+          title: "Image deleted",
+          description: "The image has been removed.",
+        });
       } else {
-        alert(result.error || "Failed to delete attachment");
+        toast({
+          title: "Error",
+          description: result.error || "Failed to delete attachment",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error(error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
     } finally {
       setIsDeletingAttachment(null);
+      setAttachmentToDelete(null);
     }
   };
 
@@ -375,7 +404,9 @@ export function MarkdownEditor({
               />
               <button
                 type="button"
-                onClick={() => handleDeleteAttachment(file.id, file.path)}
+                onClick={() =>
+                  setAttachmentToDelete({ id: file.id, path: file.path })
+                }
                 disabled={isDeletingAttachment === file.id}
                 className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
               >
@@ -400,6 +431,38 @@ export function MarkdownEditor({
           <span>Paste or drop images to upload</span>
         </div>
       )}
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog
+        open={!!attachmentToDelete}
+        onOpenChange={(open) => !open && setAttachmentToDelete(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Attachment</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete this image? It will also be
+              removed from the text if referenced.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setAttachmentToDelete(null)}
+              disabled={!!isDeletingAttachment}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleConfirmDeleteAttachment}
+              disabled={!!isDeletingAttachment}
+            >
+              {isDeletingAttachment ? "Deleting..." : "Delete Image"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

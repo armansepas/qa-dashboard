@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Trash2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cleanupResolvedAttachments } from "@/lib/actions/attachments";
+import { useToast } from "@/hooks/use-toast";
 import {
   Dialog,
   DialogContent,
@@ -17,6 +18,7 @@ import { useRouter } from "next/navigation";
 export function CleanupButton() {
   const [isOpen, setIsOpen] = useState(false);
   const [isCleaning, setIsCleaning] = useState(false);
+  const { toast } = useToast();
   const router = useRouter();
 
   const handleCleanup = async () => {
@@ -24,15 +26,29 @@ export function CleanupButton() {
     try {
       const result = await cleanupResolvedAttachments();
       if (result.data) {
-        alert(
-          `Cleanup successful: ${result.data.threadCount} threads processed, ${result.data.deletedCount} attachments removed.`,
-        );
+        toast({
+          title: "Cleanup successful",
+          description: `${result.data.threadCount} threads processed, ${result.data.deletedCount} attachments removed.`,
+          variant: "success",
+        });
         router.refresh();
       } else {
-        alert(result.error || "Cleanup failed");
+        toast({
+          title: "Cleanup failed",
+          description:
+            typeof result.error === "string"
+              ? result.error
+              : "Failed to run cleanup",
+          variant: "destructive",
+        });
       }
     } catch (error) {
       console.error(error);
+      toast({
+        title: "Error",
+        description: "An unexpected error occurred",
+        variant: "destructive",
+      });
     } finally {
       setIsCleaning(false);
       setIsOpen(false);

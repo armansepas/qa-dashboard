@@ -18,6 +18,8 @@ import {
   BreadcrumbLink,
 } from "@/components/ui/breadcrumb";
 
+import { Toaster } from "@/components/ui/toaster";
+
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
@@ -67,6 +69,7 @@ export default function RootLayout({
             </SidebarInset>
           </SidebarProvider>
           <IdentityPrompt />
+          <Toaster />
         </IdentityProvider>
       </body>
     </html>
