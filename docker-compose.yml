@@ -1,0 +1,20 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: qa-dashboard
+    restart: always
+    ports:
+      - "3000:3000"
+    volumes:
+      - qa_data:/app/data
+      - qa_uploads:/app/uploads
+    environment:
+      - DATABASE_URL=file:/app/data/sqlite.db
+      - UPLOADS_DIR=/app/uploads
+      - NODE_ENV=production
+
+volumes:
+  qa_data:
+  qa_uploads:
